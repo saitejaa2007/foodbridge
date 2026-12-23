@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NGO Dashboard & Tracking - FoodBridge</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #f4f7f4; color: #1f2933; }
+    nav { background: #1b5e20; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; color: white; }
+    nav a { color: white; text-decoration: none; margin-left: 1.5rem; font-weight: 500; }
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { color: #1b5e20; margin-bottom: 1.5rem; }
+    .card { background: white; padding: 1.5rem; border-radius: 12px; margin-bottom: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+    .available { background: #e8f5e9; color: #2e7d32; }
+    .requested { background: #fff3e0; color: #ef6c00; }
+    .collected { background: #e3f2fd; color: #1565c0; }
+    button { padding: 0.6rem 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn-req { background: #ef6c00; color: white; }
+    .btn-col { background: #1565c0; color: white; }
+    .map-link { font-size: 0.85rem; color: #1565c0; text-decoration: none; display: block; margin-top: 0.3rem; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <h2>FoodBridge</h2>
+    <div>
+      <a href="index.html">Home</a>
+      <a href="donate.html">Donate Food</a>
+      <a href="ngos.html">NGOs & Tracking</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h1>Available Donations & Live Tracking</h1>
+    <div id="listContainer"></div>
+  </div>
+
+  <script>
+    function loadDonations() {
+      const container = document.getElementById('listContainer');
+      const donations = JSON.parse(localStorage.getItem('foodbridge_donations')) || [];
+
+      if (donations.length === 0) {
+        container.innerHTML = `<p style="color:#52606d;">No food donations listed yet. Go to <b>Donate Food</b> to add one!</p>`;
+        return;
+      }
+
+      container.innerHTML = donations.map((item, index) => {
+        const badgeClass = item.status.toLowerCase();
+        const mapHtml = item.coords 
+          ? `<a class="map-link" href="https://www.google.com/maps?q=${item.coords.lat},${item.coords.lng}" target="_blank">Open Pickup Location on Google Maps</a>`
+          : '';
+
+        let actionBtn = '';
+        if (item.status === 'Available') {
+          actionBtn = `<button class="btn-req" onclick="updateStatus(${index}, 'Requested')">Request Food</button>`;
+        } else if (item.status === 'Requested') {
+          actionBtn = `<button class="btn-col" onclick="updateStatus(${index}, 'Collected')">Mark as Collected</button>`;
+        } else {
+          actionBtn = `<span style="color:#1565c0; font-weight:bold;">Completed</span>`;
+        }
+
+        return `
+          <div class="card">
+            <div>
+              <span class="badge ${badgeClass}">${item.status}</span>
+              <h3 style="margin-top:0.5rem;">${item.food} (${item.servings} meals)</h3>
+              <p style="font-size:0.9rem; color:#52606d;">Donor: <b>${item.donor}</b> • ID: ${item.id} • Posted: ${item.time}</p>
+              <p style="font-size:0.85rem; color:#52606d;">Best before: ${item.shelfLife} hours</p>
+              ${mapHtml}
+            </div>
+            <div>${actionBtn}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateStatus(index, newStatus) {
+      const donations = JSON.parse(localStorage.getItem('foodbridge_donations')) || [];
+      donations[index].status = newStatus;
+      localStorage.setItem('foodbridge_donations', JSON.stringify(donations));
+      loadDonations();
+    }
+
+    loadDonations();
+  </script>
+
+</body>
+</html>

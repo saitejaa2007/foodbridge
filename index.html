@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FoodBridge - AI-Driven Food Donation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #f4f7f4; color: #1f2933; }
+    nav { background: #1b5e20; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; color: white; }
+    nav a { color: white; text-decoration: none; margin-left: 1.5rem; font-weight: 500; }
+    nav a:hover { text-decoration: underline; }
+    .hero { text-align: center; padding: 4rem 1rem; background: white; }
+    .hero h1 { font-size: 2.5rem; color: #1b5e20; margin-bottom: 1rem; }
+    .hero p { font-size: 1.1rem; color: #52606d; max-width: 600px; margin: 0 auto 2rem; }
+    .btn { background: #2e7d32; color: white; padding: 0.8rem 1.5rem; border-radius: 8px; text-decoration: none; font-weight: bold; margin: 0 0.5rem; display: inline-block; }
+    .btn-outline { background: transparent; color: #2e7d32; border: 2px solid #2e7d32; }
+    .stats { display: flex; justify-content: center; gap: 2rem; margin: 3rem auto; max-width: 800px; padding: 0 1rem; }
+    .stat-card { background: white; padding: 2rem; border-radius: 12px; flex: 1; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.06); }
+    .stat-card h2 { font-size: 2rem; color: #2e7d32; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <h2>FoodBridge</h2>
+    <div>
+      <a href="index.html">Home</a>
+      <a href="donate.html">Donate Food</a>
+      <a href="ngos.html">NGOs & Tracking</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <h1>Bridge the Gap Between Surplus Food & Hunger</h1>
+    <p>Restaurants list excess food with live location and QR passes. NGOs & volunteers request and track pickups before food goes to waste.</p>
+    <a href="donate.html" class="btn">Donate Surplus Food</a>
+    <a href="ngos.html" class="btn btn-outline">View Available Food</a>
+  </section>
+
+  <section class="stats">
+    <div class="stat-card">
+      <h2 id="totalDonations">0</h2>
+      <p>Total Donations Listed</p>
+    </div>
+    <div class="stat-card">
+      <h2 id="totalServings">0</h2>
+      <p>Meals Saved</p>
+    </div>
+    <div class="stat-card">
+      <h2 id="totalCompleted">0</h2>
+      <p>Successfully Distributed</p>
+    </div>
+  </section>
+
+  <script>
+    const donations = JSON.parse(localStorage.getItem('foodbridge_donations')) || [];
+    document.getElementById('totalDonations').textContent = donations.length;
+    
+    const servings = donations.reduce((sum, item) => sum + Number(item.servings), 0);
+    document.getElementById('totalServings').textContent = servings;
+
+    const completed = donations.filter(item => item.status === 'Collected').length;
+    document.getElementById('totalCompleted').textContent = completed;
+  </script>
+
+</body>
+</html>

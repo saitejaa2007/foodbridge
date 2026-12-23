@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donate Food - FoodBridge</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #f4f7f4; color: #1f2933; }
+    nav { background: #1b5e20; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; color: white; }
+    nav a { color: white; text-decoration: none; margin-left: 1.5rem; font-weight: 500; }
+    .container { max-width: 550px; margin: 2rem auto; background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    h1 { color: #1b5e20; margin-bottom: 0.5rem; font-size: 1.6rem; }
+    label { display: block; font-weight: 600; margin-top: 1rem; font-size: 0.9rem; }
+    input, select, button { width: 100%; padding: 0.7rem; margin-top: 0.3rem; border-radius: 8px; border: 1px solid #cbd2d9; font-size: 0.95rem; }
+    button { background: #2e7d32; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 1.2rem; }
+    button:hover { background: #1b5e20; }
+    .btn-gps { background: #e2e8f0; color: #1f2933; }
+    #gpsStatus { font-size: 0.85rem; color: #52606d; margin-top: 0.3rem; }
+    #qrResult { display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e4e7eb; text-align: center; }
+    #qrcode { display: flex; justify-content: center; margin: 1rem 0; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <h2>FoodBridge</h2>
+    <div>
+      <a href="index.html">Home</a>
+      <a href="donate.html">Donate Food</a>
+      <a href="ngos.html">NGOs & Tracking</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h1>List Surplus Food</h1>
+    <p style="font-size: 0.9rem; color: #52606d;">Enter food details to notify nearby NGOs and generate a pickup QR code.</p>
+
+    <form id="donateForm">
+      <label>Restaurant / Donor Name</label>
+      <input type="text" id="donorName" placeholder="e.g., Spice Hub Restaurant" required>
+
+      <label>Food Item & Description</label>
+      <input type="text" id="foodItem" placeholder="e.g., Veg Biryani & Curd Rice" required>
+
+      <label>Approx. Servings (People)</label>
+      <input type="number" id="servings" min="1" placeholder="e.g., 50" required>
+
+      <label>Best Before (Hours)</label>
+      <select id="shelfLife">
+        <option value="2">2 Hours</option>
+        <option value="4" selected>4 Hours</option>
+        <option value="6">6 Hours</option>
+        <option value="12">12 Hours (Dry/Packed)</option>
+      </select>
+
+      <label>Location Coordinates</label>
+      <button type="button" class="btn-gps" id="gpsBtn">Capture Live GPS Location</button>
+      <div id="gpsStatus">Location not captured yet.</div>
+
+      <button type="submit">Post Donation & Generate QR</button>
+    </form>
+
+    <div id="qrResult">
+      <h3 style="color: #1b5e20;">Donation Posted!</h3>
+      <p id="passInfo" style="font-size: 0.9rem; margin-top: 0.3rem;"></p>
+      <div id="qrcode"></div>
+      <a href="ngos.html" style="color: #1565c0; font-weight: 600; text-decoration: none;">Go to Tracking Dashboard &rarr;</a>
+    </div>
+  </div>
+
+  <script>
+    let coords = null;
+
+    document.getElementById('gpsBtn').addEventListener('click', () => {
+      const status = document.getElementById('gpsStatus');
+      if (!navigator.geolocation) {
+        status.textContent = "Geolocation not supported in this browser.";
+        return;
+      }
+      status.textContent = "Fetching location...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          coords = { lat: pos.coords.latitude.toFixed(5), lng: pos.coords.longitude.toFixed(5) };
+          status.textContent = `Captured: ${coords.lat}, ${coords.lng}`;
+        },
+        () => {
+          status.textContent = "Location permission denied. Posting without GPS.";
+        }
+      );
+    });
+
+    document.getElementById('donateForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const id = 'FB-' + Math.floor(10000 + Math.random() * 90000);
+      const newDonation = {
+        id,
+        donor: document.getElementById('donorName').value.trim(),
+        food: document.getElementById('foodItem').value.trim(),
+        servings: document.getElementById('servings').value,
+        shelfLife: document.getElementById('shelfLife').value,
+        coords,
+        status: 'Available', // Available -> Requested -> Collected
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      // Save to localStorage
+      const existing = JSON.parse(localStorage.getItem('foodbridge_donations')) || [];
+      existing.unshift(newDonation);
+      localStorage.setItem('foodbridge_donations', JSON.stringify(existing));
+
+      // Generate QR Code
+      document.getElementById('qrcode').innerHTML = '';
+      new QRCode(document.getElementById('qrcode'), {
+        text: JSON.stringify({ id: newDonation.id, donor: newDonation.donor, servings: newDonation.servings }),
+        width: 160,
+        height: 160
+      });
+
+      document.getElementById('passInfo').textContent = `ID: ${id} | ${newDonation.food} (${newDonation.servings} meals)`;
+      document.getElementById('qrResult').style.display = 'block';
+      document.getElementById('donateForm').reset();
+    });
+  </script>
+
+</body>
+</html>
